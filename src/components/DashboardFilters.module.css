@@ -1,0 +1,22 @@
+.cell {
+    vertical-align: top;
+    background: var(--colors-grey050);
+}
+
+.days {
+    max-inline-size: 120px;
+}
+
+.error {
+    font-size: 12px;
+    color: var(--colors-red700);
+}
+
+.error:empty {
+    display: none;
+}
+
+.never {
+    margin-block-start: var(--spacers-dp4);
+    white-space: nowrap;
+}

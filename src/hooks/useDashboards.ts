@@ -2,11 +2,11 @@ import { useDataEngine } from '@dhis2/app-runtime'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useRef } from 'react'
 import { useFeature } from '@/hooks/useFeature'
-import { DashboardProperties } from '@/lib/types'
+import type { DashboardProperties } from '@/lib/types'
 import { FEATURES } from '@/utils/support'
 import { useApiDataQuery } from '@/utils/useApiDataQuery'
 
-type DashboardsResponse = {
+interface DashboardsResponse {
     dashboards: DashboardProperties[]
 }
 
@@ -48,6 +48,7 @@ const useDashboardsById = (ids: string[]) => {
             const worker = async () => {
                 for (let id = queue.shift(); id; id = queue.shift()) {
                     try {
+                        // oxlint-disable-next-line no-await-in-loop -- each worker sends one request at a time, capping concurrency
                         const response = await engine.query({
                             dashboard: {
                                 resource: 'dashboards',
@@ -78,7 +79,7 @@ const useDashboardsById = (ids: string[]) => {
     })
 }
 
-type UseDashboardsOptions = {
+interface UseDashboardsOptions {
     // Dashboards the integrity check reported
     issueIds: string[] | undefined
     isSuperuser: boolean
