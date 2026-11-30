@@ -7,7 +7,7 @@ Suite: `e2e/seed.py` + `e2e/test_pruner.py` (Playwright, Chromium headless)
 Test data: the demo databases below, plus the fixtures from `e2e/seed.py`: six empty `PRUNER-TEST …` dashboards.
 Four are private, owned by a non-superuser and shared with no one. One is shared with `pruner_tester` with edit
 access, and one is public with view access. The seed also creates the users `pruner_tester` (has
-`F_PERFORM_MAINTENANCE`) and `pruner_viewer` (does not). The superuser is `local_admin`.
+`F_PERFORM_MAINTENANCE`) and `pruner_viewer` (does not). The tests ran as a superuser with the `ALL` authority.
 
 ## Instances
 
