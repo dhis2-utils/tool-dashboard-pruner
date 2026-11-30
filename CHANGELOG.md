@@ -18,6 +18,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Maturity raised from Experimental to Validated.
 - Changing a filter, or a new check result, deselects the dashboards that are no longer listed, instead of clearing the whole selection. Only selected dashboards that are listed and match the filters are deleted.
 - The search box is replaced by the "Name contains" filter.
 - The author shown in App Management is "HISP Centre - University of Oslo".

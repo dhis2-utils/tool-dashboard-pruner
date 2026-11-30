@@ -61,8 +61,9 @@ const SelectAllHeader = ({
     table,
     isRefreshing,
 }: HeaderContext<DashboardRow, unknown> & { isRefreshing: boolean }) => {
-    // The current page only, as in other lists; the toolbar's "Select all N
-    // matching" selects every page. Rows blocked by a push analysis cannot be
+    // The current page only. Selecting every page is a separate, explicit
+    // action ("Select all N matching" above the table), which shows how many
+    // dashboards it selects. Rows blocked by a push analysis cannot be
     // selected.
     const selectable = table.getRowModel().rows.filter((r) => r.getCanSelect())
     const selectedCount = selectable.filter((r) => r.getIsSelected()).length

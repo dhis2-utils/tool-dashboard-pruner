@@ -14,7 +14,7 @@ Baseline before the change: `pnpm lint` (ESLint, Prettier, tsc) and `pnpm test` 
 
 **M1. Dashboards no longer listed stayed in the selection state.** The selection was pruned only when a filter changed. A dashboard dropped by a new check result (or a day count passing a filter value overnight) stayed selected in state, and came back selected, possibly on another page, when it was listed again. Deleting used the listed rows only, so it was never deleted while hidden, but it could be deleted unnoticed after it reappeared. Fixed: `src/components/DashboardTable.tsx` prunes the selection to the listed rows whenever they change, and "Select all N matching" replaces the selection instead of adding to it.
 
-**M2. The header checkbox selected every page.** Users expect the header checkbox to select the current page. Fixed: it selects the current page; "Select all N matching" in the bar above the table selects all pages and says how many.
+**M2. The header checkbox selected every page.** Users expect the header checkbox to select the current page, and selecting hundreds of dashboards should be an explicit action. Fixed: the header checkbox selects the current page; **Select all N matching** above the table selects every page and says how many.
 
 **M3. A selected dashboard that a push analysis started to use was still sent for deletion.** The server refused it, so nothing was lost. Fixed: `idsToDelete` in `src/lib/filters.ts` leaves out rows a push analysis uses. Unit tested.
 
@@ -48,7 +48,7 @@ Done in this branch:
 Not changed:
 
 - The actions are on the current pins, not the `next` majors.
-- The maturity badge stays Experimental. Raising it is a maintainer's decision.
+- The maturity badge is raised to Validated by the maintainer. The evidence the review checks: the v1.0.0 release has its bundle attached, CI is green on `main` (`e26ce1f`), the e2e suite passes on 2.41, 2.42 and 2.43, there is no open HIGH finding, and the README and user documentation are complete.
 - `docs/review-*` folders are review history, as in the earlier review. DOCS.md does not cover them.
 
 ## Open

@@ -378,6 +378,12 @@ def flow_select_matching_and_delete(s):
     s.filter_name(seed["prefix"])
     matching = s.total()
     selectable = matching - (1 if seed["push_analysis"] else 0)
+    # The header checkbox selects the current page only
+    page_selectable = s.root.locator(f"{SEL_SELECT_ROW}:enabled").count()
+    s.root.locator(SEL_SELECT_ALL).check()
+    selected_header = s.selected_count()
+    s.root.locator(SEL_CLEAR_SELECTION).click()
+    # "Select all N matching" selects every page
     s.root.locator(SEL_SELECT_MATCHING).click()
     selected_wide = s.selected_count()
     pages = s.root.locator(SEL_PAGE_NEXT).is_enabled()
@@ -392,6 +398,9 @@ def flow_select_matching_and_delete(s):
     assert matching == 6, f"expected 6 remaining test dashboards, got {matching}"
     assert pages, "expected more than one page at page size 5"
     assert selected_wide == selectable, f"selected {selected_wide} of {selectable} selectable"
+    assert selected_header == page_selectable < selectable, (
+        f"header checkbox selected {selected_header}; page has {page_selectable}, all pages {selectable}"
+    )
     assert selected_narrow == 3, f"narrowing kept {selected_narrow} selected, expected 3"
     assert len(listed) == 3 and all("private" in n for n in listed), listed
     assert "3 dashboards deleted" in alert, alert
@@ -399,7 +408,7 @@ def flow_select_matching_and_delete(s):
     assert all(api.dashboard_exists(uid) for uid in keep), "a dashboard outside the filter was deleted"
     assert total_after == total_before - 3, f"{total_before} -> {total_after}"
     return (
-        f"selected {selected_wide} across pages; narrowed to {selected_narrow}; "
+        f"header selected {selected_header} on the page; button {selected_wide} across pages; narrowed to {selected_narrow}; "
         f"'{alert.strip()}'; {total_before} -> {total_after} rows"
     )
 

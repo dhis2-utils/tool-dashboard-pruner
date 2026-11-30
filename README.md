@@ -1,6 +1,6 @@
 # Dashboard Pruner Tool
 
-> ![Maturity: Experimental](https://img.shields.io/badge/maturity-Experimental-orange)  
+> ![Maturity: Validated](https://img.shields.io/badge/maturity-Validated-yellow)  
 > Intended use: find and delete dashboards that are empty or have not been viewed in a year.  
 > Maintainers: HISP Centre implementation team.
 
