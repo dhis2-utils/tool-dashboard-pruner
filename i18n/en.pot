@@ -5,62 +5,32 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1)\n"
-"POT-Creation-Date: 2026-10-01T08:13:53.378Z\n"
-"PO-Revision-Date: 2026-10-01T08:13:53.379Z\n"
+"POT-Creation-Date: 2026-11-30T11:07:31.757Z\n"
+"PO-Revision-Date: 2026-11-30T11:07:31.757Z\n"
 
-msgid "Public (can edit)"
-msgstr "Public (can edit)"
+msgid "At least"
+msgstr "At least"
 
-msgid "Public (can view)"
-msgstr "Public (can view)"
+msgid "Enter a whole number of days"
+msgstr "Enter a whole number of days"
 
-msgid "Not public"
-msgstr "Not public"
+msgid "Name contains"
+msgstr "Name contains"
 
-msgid "Unknown"
-msgstr "Unknown"
+msgid "Created at least this many days ago"
+msgstr "Created at least this many days ago"
 
-msgid "Select all dashboards matching the search"
-msgstr "Select all dashboards matching the search"
+msgid "Last updated at least this many days ago"
+msgstr "Last updated at least this many days ago"
 
-msgid "Select {{name}}"
-msgstr "Select {{name}}"
+msgid "Last viewed at least this many days ago"
+msgstr "Last viewed at least this many days ago"
 
-msgid "Dashboard"
-msgstr "Dashboard"
+msgid "Never viewed only"
+msgstr "Never viewed only"
 
-msgid "Used by push analysis {{names}}. Delete the push analysis first."
-msgstr "Used by push analysis {{names}}. Delete the push analysis first."
-
-msgid "Created (days ago)"
-msgstr "Created (days ago)"
-
-msgid "Last updated (days ago)"
-msgstr "Last updated (days ago)"
-
-msgid "Last viewed (days ago)"
-msgstr "Last viewed (days ago)"
-
-msgid "Never"
-msgstr "Never"
-
-msgid "Public access"
-msgstr "Public access"
-
-msgid "Actions"
-msgstr "Actions"
-
-msgid "Open {{name}} in the Dashboard app"
-msgstr "Open {{name}} in the Dashboard app"
-
-msgid "Open"
-msgstr "Open"
-
-msgid "Delete {{name}}"
-msgstr "Delete {{name}}"
-
-msgid "Delete"
-msgstr "Delete"
+msgid "Any"
+msgstr "Any"
 
 msgid "1 dashboard deleted"
 msgstr "1 dashboard deleted"
@@ -71,11 +41,29 @@ msgstr "{{n}} dashboards deleted"
 msgid "{{deleted}} deleted and {{failed}} failed, still selected ({{errors}})"
 msgstr "{{deleted}} deleted and {{failed}} failed, still selected ({{errors}})"
 
-msgid "Search by name"
-msgstr "Search by name"
+msgid "{{matching}} of {{total}} dashboards match"
+msgstr "{{matching}} of {{total}} dashboards match"
 
-msgid "Search dashboards by name"
-msgstr "Search dashboards by name"
+msgid "1 dashboard"
+msgstr "1 dashboard"
+
+msgid "{{total}} dashboards"
+msgstr "{{total}} dashboards"
+
+msgid "{{n}} selected"
+msgstr "{{n}} selected"
+
+msgid "Select all {{n}} matching"
+msgstr "Select all {{n}} matching"
+
+msgid "Select all {{n}}"
+msgstr "Select all {{n}}"
+
+msgid "Clear selection"
+msgstr "Clear selection"
+
+msgid "Clear filters"
+msgstr "Clear filters"
 
 msgid "Updating results…"
 msgstr "Updating results…"
@@ -92,8 +80,8 @@ msgstr "Sort"
 msgid "No dashboards found by this check"
 msgstr "No dashboards found by this check"
 
-msgid "No dashboards match the search"
-msgstr "No dashboards match the search"
+msgid "No dashboards match the filters"
+msgstr "No dashboards match the filters"
 
 msgid "Delete 1 dashboard?"
 msgstr "Delete 1 dashboard?"
@@ -112,6 +100,9 @@ msgstr "Deleted {{done}} of {{total}}…"
 
 msgid "Cancel"
 msgstr "Cancel"
+
+msgid "Delete"
+msgstr "Delete"
 
 msgid "An unknown error occurred"
 msgstr "An unknown error occurred"
@@ -171,6 +162,57 @@ msgstr "Run check again"
 msgid "Checked at {{time}}"
 msgstr "Checked at {{time}}"
 
+msgid "Public (can edit)"
+msgstr "Public (can edit)"
+
+msgid "Public (can view)"
+msgstr "Public (can view)"
+
+msgid "Not public"
+msgstr "Not public"
+
+msgid "Unknown"
+msgstr "Unknown"
+
+msgid "Select all dashboards on this page"
+msgstr "Select all dashboards on this page"
+
+msgid "Select {{name}}"
+msgstr "Select {{name}}"
+
+msgid "Used by push analysis {{names}}. Delete the push analysis first."
+msgstr "Used by push analysis {{names}}. Delete the push analysis first."
+
+msgid "Open {{name}} in the Dashboard app"
+msgstr "Open {{name}} in the Dashboard app"
+
+msgid "Open"
+msgstr "Open"
+
+msgid "Delete {{name}}"
+msgstr "Delete {{name}}"
+
+msgid "Dashboard"
+msgstr "Dashboard"
+
+msgid "Created (days ago)"
+msgstr "Created (days ago)"
+
+msgid "Last updated (days ago)"
+msgstr "Last updated (days ago)"
+
+msgid "Last viewed (days ago)"
+msgstr "Last viewed (days ago)"
+
+msgid "Never"
+msgstr "Never"
+
+msgid "Public access"
+msgstr "Public access"
+
+msgid "Actions"
+msgstr "Actions"
+
 msgid "used by a push analysis; delete the push analysis first"
 msgstr "used by a push analysis; delete the push analysis first"
 
@@ -197,4 +239,4 @@ msgstr "Dashboard Pruner Tool"
 
 msgctxt "Application description"
 msgid "__MANIFEST_APP_DESCRIPTION"
-msgstr "Tool to help you remove unused or empty dashboards from your DHIS2 instance"
+msgstr "Find and delete dashboards that are empty or have not been viewed in a year"

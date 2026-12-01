@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-11-30
+
+### Upgrading
+
+- The app key changes from `Dashboard-Pruner-Tool` to `tool-dashboard-pruner`, so DHIS2 installs this version as a new app next to the old one. Install it, then uninstall the old Dashboard Pruner Tool in the App Management app, or two entries remain in the menu.
+- Add the new app's authority (`M_tooldashboardpruner`, shown as "tooldashboardpruner app") to every user role that gave access to the old app (`M_DashboardPrunerTool`). Until then, users without the `ALL` authority cannot open it.
+- Bookmarks to the old app URL stop working.
+
+### Added
+
+- A filter row under the column headers, with a filter for every column: name contains, created, last updated and last viewed ("at least" a number of days ago), public access, and "never viewed only". The bar above the table shows how many dashboards match.
+- "Select all N matching" selects every dashboard that matches the filters, on all pages, and "Clear selection" clears it. The checkbox in the column header now selects the current page only.
+- User documentation in `docs/user/`.
+
+### Changed
+
+- Maturity raised from Experimental to Validated.
+- Changing a filter, or a new check result, deselects the dashboards that are no longer listed, instead of clearing the whole selection. Only selected dashboards that are listed and match the filters are deleted.
+- The search box is replaced by the "Name contains" filter.
+- The author shown in App Management is "HISP Centre - University of Oslo".
+- Linting and formatting use Ultracite (Oxlint and Oxfmt) over the DHIS2 house style, and CI runs a separate typecheck.
+- The end-to-end suite follows the `e2e/run.sh` contract of reference-tool-conventions: it installs the app, names its test objects per run, records them in the dataStore and removes them afterwards.
+
 ## [1.0.0]
 
 ### Changed

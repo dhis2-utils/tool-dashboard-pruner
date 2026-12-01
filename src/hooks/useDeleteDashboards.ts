@@ -13,10 +13,16 @@ const describeError = (error: unknown) => {
         : message
 }
 
-export type DeleteFailure = { id: string; message: string }
-export type DeleteResult = { deleted: string[]; failed: DeleteFailure[] }
+export interface DeleteFailure {
+    id: string
+    message: string
+}
+export interface DeleteResult {
+    deleted: string[]
+    failed: DeleteFailure[]
+}
 
-type UseDeleteDashboardsOptions = {
+interface UseDeleteDashboardsOptions {
     onProgress?: (done: number) => void
     onSettled?: (result: DeleteResult) => void
 }
@@ -34,6 +40,7 @@ export const useDeleteDashboards = ({
         const worker = async () => {
             for (let id = queue.shift(); id; id = queue.shift()) {
                 try {
+                    // oxlint-disable-next-line no-await-in-loop -- each worker sends one request at a time, capping concurrency
                     await engine.mutate({
                         resource: 'dashboards',
                         id,

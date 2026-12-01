@@ -2,7 +2,6 @@ import { useAlert, useConfig } from '@dhis2/app-runtime'
 import i18n from '@dhis2/d2-i18n'
 import {
     Button,
-    Checkbox,
     CircularLoader,
     DataTable,
     DataTableBody,
@@ -11,65 +10,47 @@ import {
     DataTableFoot,
     DataTableHead,
     DataTableRow,
-    Input,
     Pagination,
 } from '@dhis2/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-    Column,
-    RowSelectionState,
-    SortingState,
-    createColumnHelper,
     flexRender,
     getCoreRowModel,
-    getFilteredRowModel,
     getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
 } from '@tanstack/react-table'
-import React, { useMemo, useState } from 'react'
+import type {
+    Column,
+    RowSelectionState,
+    SortingState,
+    Table,
+} from '@tanstack/react-table'
+import React, { useEffect, useMemo, useState } from 'react'
 import styles from './DashboardTable.module.css'
+import {
+    buildColumns,
+    selectAllMatching,
+    selectableRows,
+} from '@/components/dashboardColumns'
+import { FilterRow } from '@/components/DashboardFilters'
 import { DeleteDashboardsModal } from '@/components/DeleteDashboardsModal'
 import { DASHBOARDS_QUERY_KEY } from '@/hooks/useDashboards'
-import { DeleteResult } from '@/hooks/useDeleteDashboards'
+import type { DeleteResult } from '@/hooks/useDeleteDashboards'
 import { INTEGRITY_CHECK_QUERY_KEY } from '@/hooks/useIntegrityCheck'
-import { CHECK_NOT_VIEWED, CheckCode } from '@/lib/checks'
-import { DashboardRow, PublicAccess } from '@/lib/types'
+import { CHECK_NOT_VIEWED } from '@/lib/checks'
+import type { CheckCode } from '@/lib/checks'
+import {
+    applyFilters,
+    countActiveFilters,
+    EMPTY_FILTERS,
+    idsToDelete,
+    keepSelected,
+} from '@/lib/filters'
+import type { DashboardFilters as Filters } from '@/lib/filters'
+import type { DashboardRow } from '@/lib/types'
 
 const PAGE_SIZE = 50
-
-const publicAccessLabel = (access: PublicAccess | null) => {
-    switch (access) {
-        case 'edit':
-            return i18n.t('Public (can edit)')
-        case 'view':
-            return i18n.t('Public (can view)')
-        case 'none':
-            return i18n.t('Not public')
-        default:
-            return i18n.t('Unknown')
-    }
-}
-
-const daysCell = (days: number | null | undefined, emptyLabel: string) =>
-    days === null || days === undefined ? (
-        <span className={styles.muted}>{emptyLabel}</span>
-    ) : (
-        days
-    )
-
-// Sort missing values ("never viewed", "unknown") as the oldest
-const daysSortingFn = (
-    a: { getValue: (id: string) => unknown },
-    b: { getValue: (id: string) => unknown },
-    columnId: string
-) => {
-    const av = (a.getValue(columnId) as number | null) ?? Infinity
-    const bv = (b.getValue(columnId) as number | null) ?? Infinity
-    return av === bv ? 0 : av < bv ? -1 : 1
-}
-
-const columnHelper = createColumnHelper<DashboardRow>()
 
 const useDashboardUrl = () => {
     const { baseUrl } = useConfig()
@@ -85,236 +66,15 @@ const useDashboardUrl = () => {
 const getSortDirection = (column: Column<DashboardRow>) =>
     column.getIsSorted() || 'default'
 
-type DashboardTableProps = {
-    rows: DashboardRow[]
-    check: CheckCode
-    isRefreshing: boolean
-    onDeleted: () => void
-}
-
-export const DashboardTable = ({
-    rows,
-    check,
-    isRefreshing,
-    onDeleted,
-}: DashboardTableProps) => {
+const useDeleteFeedback = (onDeleted: () => void) => {
     const queryClient = useQueryClient()
-    const dashboardUrl = useDashboardUrl()
-    const [sorting, setSorting] = useState<SortingState>([
-        {
-            id:
-                check === CHECK_NOT_VIEWED
-                    ? 'lastViewedDaysAgo'
-                    : 'createdDaysAgo',
-            desc: true,
-        },
-    ])
-    const [globalFilter, setGlobalFilterState] = useState('')
-    const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
-    // Never keep rows selected that the search hides: they would be deleted
-    // along with the visible ones
-    const setGlobalFilter = (value: string) => {
-        setGlobalFilterState(value)
-        setRowSelection({})
-    }
-    const [pendingDelete, setPendingDelete] = useState<string[] | null>(null)
-
     const { show: showAlert } = useAlert(
         ({ message }: { message: string }) => message,
         ({ critical }: { critical?: boolean }) =>
             critical ? { critical: true } : { success: true }
     )
 
-    const columns = useMemo(() => {
-        return [
-            columnHelper.display({
-                id: 'select',
-                header: ({ table }) => {
-                    // Rows blocked by a push analysis cannot be selected
-                    const filtered = table
-                        .getFilteredRowModel()
-                        .rows.filter((r) => r.getCanSelect())
-                    const selectedCount = filtered.filter((r) =>
-                        r.getIsSelected()
-                    ).length
-                    return (
-                        <Checkbox
-                            dense
-                            dataTest="select-all"
-                            disabled={isRefreshing || filtered.length === 0}
-                            label={
-                                <span className={styles.srOnly}>
-                                    {i18n.t(
-                                        'Select all dashboards matching the search'
-                                    )}
-                                </span>
-                            }
-                            checked={
-                                filtered.length > 0 &&
-                                selectedCount === filtered.length
-                            }
-                            indeterminate={
-                                selectedCount > 0 &&
-                                selectedCount < filtered.length
-                            }
-                            onChange={({ checked }) =>
-                                setRowSelection(
-                                    checked
-                                        ? Object.fromEntries(
-                                              filtered.map((r) => [r.id, true])
-                                          )
-                                        : {}
-                                )
-                            }
-                        />
-                    )
-                },
-                cell: ({ row }) => (
-                    <Checkbox
-                        dense
-                        dataTest="select-row"
-                        disabled={isRefreshing || !row.getCanSelect()}
-                        label={
-                            <span className={styles.srOnly}>
-                                {i18n.t('Select {{name}}', {
-                                    name: row.original.name,
-                                    interpolation: { escapeValue: false },
-                                })}
-                            </span>
-                        }
-                        checked={row.getIsSelected()}
-                        onChange={({ checked }) => row.toggleSelected(checked)}
-                    />
-                ),
-            }),
-            columnHelper.accessor('name', {
-                header: i18n.t('Dashboard'),
-                cell: ({ row }) => (
-                    <>
-                        {row.original.name}
-                        {row.original.pushAnalyses.length > 0 && (
-                            <div
-                                className={styles.blocked}
-                                data-test="push-analysis-note"
-                            >
-                                {i18n.t(
-                                    'Used by push analysis {{names}}. Delete the push analysis first.',
-                                    {
-                                        names: row.original.pushAnalyses.join(
-                                            ', '
-                                        ),
-                                        interpolation: { escapeValue: false },
-                                    }
-                                )}
-                            </div>
-                        )}
-                    </>
-                ),
-            }),
-            columnHelper.accessor('createdDaysAgo', {
-                header: i18n.t('Created (days ago)'),
-                cell: (info) => daysCell(info.getValue(), i18n.t('Unknown')),
-                sortingFn: daysSortingFn,
-                enableGlobalFilter: false,
-            }),
-            columnHelper.accessor('lastUpdatedDaysAgo', {
-                header: i18n.t('Last updated (days ago)'),
-                cell: (info) => daysCell(info.getValue(), i18n.t('Unknown')),
-                sortingFn: daysSortingFn,
-                enableGlobalFilter: false,
-            }),
-            ...(check === CHECK_NOT_VIEWED
-                ? [
-                      columnHelper.accessor('lastViewedDaysAgo', {
-                          header: i18n.t('Last viewed (days ago)'),
-                          cell: (info) =>
-                              daysCell(info.getValue(), i18n.t('Never')),
-                          sortingFn: daysSortingFn,
-                          enableGlobalFilter: false,
-                      }),
-                  ]
-                : []),
-            columnHelper.accessor('publicAccess', {
-                header: i18n.t('Public access'),
-                cell: (info) => publicAccessLabel(info.getValue()),
-                enableGlobalFilter: false,
-            }),
-            columnHelper.display({
-                id: 'actions',
-                header: i18n.t('Actions'),
-                cell: ({ row }) => (
-                    <div className={styles.actions}>
-                        <a
-                            href={dashboardUrl(row.original.id)}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={i18n.t(
-                                'Open {{name}} in the Dashboard app',
-                                {
-                                    name: row.original.name,
-                                    interpolation: { escapeValue: false },
-                                }
-                            )}
-                        >
-                            {i18n.t('Open')}
-                        </a>
-                        <Button
-                            small
-                            secondary
-                            dataTest="delete-row"
-                            disabled={
-                                isRefreshing ||
-                                row.original.pushAnalyses.length > 0
-                            }
-                            aria-label={i18n.t('Delete {{name}}', {
-                                name: row.original.name,
-                                interpolation: { escapeValue: false },
-                            })}
-                            onClick={() => setPendingDelete([row.original.id])}
-                        >
-                            {i18n.t('Delete')}
-                        </Button>
-                    </div>
-                ),
-            }),
-        ]
-    }, [check, dashboardUrl, isRefreshing])
-
-    const table = useReactTable({
-        data: rows,
-        columns,
-        state: { sorting, globalFilter, rowSelection },
-        initialState: { pagination: { pageIndex: 0, pageSize: PAGE_SIZE } },
-        getRowId: (row) => row.id,
-        enableRowSelection: (row) => row.original.pushAnalyses.length === 0,
-        onSortingChange: setSorting,
-        onGlobalFilterChange: (updater) =>
-            setGlobalFilter(
-                typeof updater === 'function' ? updater(globalFilter) : updater
-            ),
-        onRowSelectionChange: setRowSelection,
-        getCoreRowModel: getCoreRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        autoResetPageIndex: true,
-    })
-
-    // Selection may refer to rows that no longer exist (e.g. after deletion)
-    const selectedIds = rows
-        .map((row) => row.id)
-        .filter((id) => rowSelection[id])
-
-    const handleDeleteDone = (result: DeleteResult) => {
-        setPendingDelete(null)
-        // Keep failed (and untouched) rows selected so they can be retried
-        setRowSelection((selection) =>
-            Object.fromEntries(
-                Object.entries(selection).filter(
-                    ([id]) => !result.deleted.includes(id)
-                )
-            )
-        )
+    return (result: DeleteResult) => {
         if (result.failed.length === 0) {
             showAlert({
                 message:
@@ -348,129 +108,333 @@ export const DashboardTable = ({
         })
         onDeleted()
     }
+}
 
-    const filteredCount = table.getFilteredRowModel().rows.length
-    const { pageIndex, pageSize } = table.getState().pagination
+const matchCountLabel = (
+    isFiltered: boolean,
+    matching: number,
+    total: number
+) => {
+    if (isFiltered) {
+        return i18n.t('{{matching}} of {{total}} dashboards match', {
+            matching,
+            total,
+        })
+    }
+    return total === 1
+        ? i18n.t('1 dashboard')
+        : i18n.t('{{total}} dashboards', { total })
+}
+
+interface SelectionBarProps {
+    table: Table<DashboardRow>
+    totalCount: number
+    matchingCount: number
+    selectedIds: string[]
+    isFiltered: boolean
+    isRefreshing: boolean
+    onClearFilters: () => void
+    onDeleteSelected: () => void
+}
+
+const SelectionBar = ({
+    table,
+    totalCount,
+    matchingCount,
+    selectedIds,
+    isFiltered,
+    isRefreshing,
+    onClearFilters,
+    onDeleteSelected,
+}: SelectionBarProps) => {
+    const selectable = selectableRows(table)
+    const selectedCount = selectedIds.length
+    return (
+        <div className={styles.toolbar}>
+            <span className={styles.counts} data-test="match-count">
+                {matchCountLabel(isFiltered, matchingCount, totalCount)}
+            </span>
+            {selectedCount > 0 && (
+                <span className={styles.counts} data-test="selected-count">
+                    {i18n.t('{{n}} selected', { n: selectedCount })}
+                </span>
+            )}
+            {selectable.length > selectedCount && (
+                <Button
+                    small
+                    secondary
+                    disabled={isRefreshing}
+                    onClick={() => selectAllMatching(table)}
+                    dataTest="select-all-matching"
+                >
+                    {isFiltered
+                        ? i18n.t('Select all {{n}} matching', {
+                              n: selectable.length,
+                          })
+                        : i18n.t('Select all {{n}}', { n: selectable.length })}
+                </Button>
+            )}
+            {selectedCount > 0 && (
+                <Button
+                    small
+                    secondary
+                    disabled={isRefreshing}
+                    onClick={() => table.resetRowSelection(true)}
+                    dataTest="clear-selection"
+                >
+                    {i18n.t('Clear selection')}
+                </Button>
+            )}
+            {isFiltered && (
+                <Button
+                    small
+                    secondary
+                    onClick={onClearFilters}
+                    dataTest="clear-filters"
+                >
+                    {i18n.t('Clear filters')}
+                </Button>
+            )}
+            {isRefreshing && (
+                <output className={styles.refreshing}>
+                    <CircularLoader extrasmall />
+                    {i18n.t('Updating results…')}
+                </output>
+            )}
+            <span className={styles.spacer} />
+            <Button
+                destructive
+                disabled={selectedCount === 0 || isRefreshing}
+                onClick={onDeleteSelected}
+                dataTest="delete-selected"
+            >
+                {selectedCount === 0
+                    ? i18n.t('Delete selected')
+                    : i18n.t('Delete selected ({{n}})', { n: selectedCount })}
+            </Button>
+        </div>
+    )
+}
+
+interface TableHeaderProps {
+    table: Table<DashboardRow>
+    filters: Filters
+    onFiltersChange: (filters: Filters) => void
+}
+
+const TableHeader = ({ table, filters, onFiltersChange }: TableHeaderProps) => (
+    <DataTableHead>
+        {table.getHeaderGroups().map((headerGroup) => (
+            <DataTableRow key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                    <DataTableColumnHeader
+                        key={header.id}
+                        {...(header.column.getCanSort()
+                            ? {
+                                  sortDirection: getSortDirection(
+                                      header.column
+                                  ),
+                                  sortIconTitle: i18n.t('Sort'),
+                                  onSortIconClick: () =>
+                                      header.column.toggleSorting(),
+                              }
+                            : {})}
+                    >
+                        {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                        )}
+                    </DataTableColumnHeader>
+                ))}
+            </DataTableRow>
+        ))}
+        <FilterRow
+            columnIds={table.getVisibleLeafColumns().map((c) => c.id)}
+            filters={filters}
+            onChange={onFiltersChange}
+        />
+    </DataTableHead>
+)
+
+const TableRows = ({
+    table,
+    emptyLabel,
+}: {
+    table: Table<DashboardRow>
+    emptyLabel: string
+}) => {
     const visibleRows = table.getRowModel().rows
+    if (visibleRows.length === 0) {
+        return (
+            <DataTableRow>
+                <DataTableCell
+                    colSpan={String(table.getVisibleLeafColumns().length)}
+                    align="center"
+                    dataTest="empty-state"
+                >
+                    {emptyLabel}
+                </DataTableCell>
+            </DataTableRow>
+        )
+    }
+    return (
+        <>
+            {visibleRows.map((row) => (
+                <DataTableRow
+                    key={row.id}
+                    selected={row.getIsSelected()}
+                    dataTest="dashboard-row"
+                >
+                    {row.getVisibleCells().map((cell) => (
+                        <DataTableCell key={cell.id}>
+                            {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext()
+                            )}
+                        </DataTableCell>
+                    ))}
+                </DataTableRow>
+            ))}
+        </>
+    )
+}
+
+const TablePagination = ({ table }: { table: Table<DashboardRow> }) => {
+    const { pageIndex, pageSize } = table.getState().pagination
+    return (
+        <DataTableFoot>
+            <DataTableRow>
+                <DataTableCell
+                    colSpan={String(table.getVisibleLeafColumns().length)}
+                >
+                    <Pagination
+                        page={pageIndex + 1}
+                        pageSize={pageSize}
+                        pageCount={table.getPageCount()}
+                        total={table.getCoreRowModel().rows.length}
+                        onPageChange={(page: number) =>
+                            table.setPageIndex(page - 1)
+                        }
+                        onPageSizeChange={(size: number) =>
+                            table.setPageSize(size)
+                        }
+                    />
+                </DataTableCell>
+            </DataTableRow>
+        </DataTableFoot>
+    )
+}
+
+interface DashboardTableProps {
+    rows: DashboardRow[]
+    check: CheckCode
+    isRefreshing: boolean
+    onDeleted: () => void
+}
+
+export const DashboardTable = ({
+    rows,
+    check,
+    isRefreshing,
+    onDeleted,
+}: DashboardTableProps) => {
+    const dashboardUrl = useDashboardUrl()
+    const showLastViewed = check === CHECK_NOT_VIEWED
+    const [sorting, setSorting] = useState<SortingState>([
+        {
+            id: showLastViewed ? 'lastViewedDaysAgo' : 'createdDaysAgo',
+            desc: true,
+        },
+    ])
+    const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS)
+    const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+    const [pendingDelete, setPendingDelete] = useState<string[] | null>(null)
+
+    const matchingRows = useMemo(
+        () => applyFilters(rows, filters),
+        [rows, filters]
+    )
+    const activeFilterCount = countActiveFilters(filters)
+
+    // The selection never holds a dashboard that is not listed: one that a
+    // filter hides, or that a rerun of the check dropped. Otherwise it could
+    // come back selected, unseen, when it is listed again.
+    useEffect(() => {
+        const ids = matchingRows.map((row) => row.id)
+        setRowSelection((selection) => keepSelected(selection, ids))
+    }, [matchingRows])
+
+    const columns = useMemo(
+        () =>
+            buildColumns({
+                showLastViewed,
+                isRefreshing,
+                dashboardUrl,
+                onDelete: (id) => setPendingDelete([id]),
+            }),
+        [showLastViewed, isRefreshing, dashboardUrl]
+    )
+
+    // oxlint-disable-next-line react/incompatible-library -- the app does not use the React Compiler
+    const table = useReactTable({
+        data: matchingRows,
+        columns,
+        state: { sorting, rowSelection },
+        initialState: { pagination: { pageIndex: 0, pageSize: PAGE_SIZE } },
+        getRowId: (row) => row.id,
+        enableRowSelection: (row) => row.original.pushAnalyses.length === 0,
+        onSortingChange: setSorting,
+        onRowSelectionChange: setRowSelection,
+        getCoreRowModel: getCoreRowModel(),
+        getSortedRowModel: getSortedRowModel(),
+        getPaginationRowModel: getPaginationRowModel(),
+        autoResetPageIndex: true,
+    })
+
+    // Checked again here, as the selection is pruned only after a render
+    const selectedIds = idsToDelete(matchingRows, rowSelection)
+
+    const showDeleteFeedback = useDeleteFeedback(onDeleted)
+    const handleDeleteDone = (result: DeleteResult) => {
+        setPendingDelete(null)
+        // Keep failed (and untouched) rows selected so they can be retried
+        const deleted = new Set(result.deleted)
+        setRowSelection((selection) =>
+            Object.fromEntries(
+                Object.entries(selection).filter(([id]) => !deleted.has(id))
+            )
+        )
+        showDeleteFeedback(result)
+    }
+
     const namesById = new Map(rows.map((r) => [r.id, r.name]))
+    const emptyLabel =
+        rows.length === 0
+            ? i18n.t('No dashboards found by this check')
+            : i18n.t('No dashboards match the filters')
 
     return (
         <>
-            <div className={styles.toolbar}>
-                <div className={styles.search}>
-                    <Input
-                        dense
-                        placeholder={i18n.t('Search by name')}
-                        // Supported at runtime, missing from the type definitions
-                        {...({
-                            ariaLabel: i18n.t('Search dashboards by name'),
-                        } as object)}
-                        value={globalFilter}
-                        onChange={({ value }) => setGlobalFilter(value ?? '')}
-                        dataTest="search"
-                    />
-                </div>
-                {isRefreshing && (
-                    <span className={styles.refreshing} role="status">
-                        <CircularLoader extrasmall />
-                        {i18n.t('Updating results…')}
-                    </span>
-                )}
-                <Button
-                    destructive
-                    disabled={selectedIds.length === 0 || isRefreshing}
-                    onClick={() => setPendingDelete(selectedIds)}
-                    dataTest="delete-selected"
-                >
-                    {selectedIds.length === 0
-                        ? i18n.t('Delete selected')
-                        : i18n.t('Delete selected ({{n}})', {
-                              n: selectedIds.length,
-                          })}
-                </Button>
-            </div>
+            <SelectionBar
+                table={table}
+                totalCount={rows.length}
+                matchingCount={matchingRows.length}
+                selectedIds={selectedIds}
+                isFiltered={activeFilterCount > 0}
+                isRefreshing={isRefreshing}
+                onClearFilters={() => setFilters(EMPTY_FILTERS)}
+                onDeleteSelected={() => setPendingDelete(selectedIds)}
+            />
             <DataTable dataTest="dashboard-table">
-                <DataTableHead>
-                    {table.getHeaderGroups().map((headerGroup) => (
-                        <DataTableRow key={headerGroup.id}>
-                            {headerGroup.headers.map((header) => (
-                                <DataTableColumnHeader
-                                    key={header.id}
-                                    {...(header.column.getCanSort() &&
-                                    header.column.id !== 'select'
-                                        ? {
-                                              sortDirection: getSortDirection(
-                                                  header.column
-                                              ),
-                                              sortIconTitle: i18n.t('Sort'),
-                                              onSortIconClick: () =>
-                                                  header.column.toggleSorting(),
-                                          }
-                                        : {})}
-                                >
-                                    {flexRender(
-                                        header.column.columnDef.header,
-                                        header.getContext()
-                                    )}
-                                </DataTableColumnHeader>
-                            ))}
-                        </DataTableRow>
-                    ))}
-                </DataTableHead>
+                <TableHeader
+                    table={table}
+                    filters={filters}
+                    onFiltersChange={setFilters}
+                />
                 <DataTableBody>
-                    {visibleRows.length > 0 ? (
-                        visibleRows.map((row) => (
-                            <DataTableRow
-                                key={row.id}
-                                selected={row.getIsSelected()}
-                                dataTest="dashboard-row"
-                            >
-                                {row.getVisibleCells().map((cell) => (
-                                    <DataTableCell key={cell.id}>
-                                        {flexRender(
-                                            cell.column.columnDef.cell,
-                                            cell.getContext()
-                                        )}
-                                    </DataTableCell>
-                                ))}
-                            </DataTableRow>
-                        ))
-                    ) : (
-                        <DataTableRow>
-                            <DataTableCell
-                                colSpan={String(columns.length)}
-                                align="center"
-                                dataTest="empty-state"
-                            >
-                                {rows.length === 0
-                                    ? i18n.t(
-                                          'No dashboards found by this check'
-                                      )
-                                    : i18n.t('No dashboards match the search')}
-                            </DataTableCell>
-                        </DataTableRow>
-                    )}
+                    <TableRows table={table} emptyLabel={emptyLabel} />
                 </DataTableBody>
-                {filteredCount > 0 && (
-                    <DataTableFoot>
-                        <DataTableRow>
-                            <DataTableCell colSpan={String(columns.length)}>
-                                <Pagination
-                                    page={pageIndex + 1}
-                                    pageSize={pageSize}
-                                    pageCount={table.getPageCount()}
-                                    total={filteredCount}
-                                    onPageChange={(page: number) =>
-                                        table.setPageIndex(page - 1)
-                                    }
-                                    onPageSizeChange={(size: number) =>
-                                        table.setPageSize(size)
-                                    }
-                                />
-                            </DataTableCell>
-                        </DataTableRow>
-                    </DataTableFoot>
-                )}
+                {matchingRows.length > 0 && <TablePagination table={table} />}
             </DataTable>
             {pendingDelete && (
                 <DeleteDashboardsModal

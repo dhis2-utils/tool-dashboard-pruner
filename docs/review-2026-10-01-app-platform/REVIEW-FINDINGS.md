@@ -31,7 +31,7 @@ Open items are LOW only.
   and then assigned to `innerHTML`.
 - **What**: a dashboard named `<img src=x onerror=…>` runs script in the session of whoever opens the
   pruner, typically a superuser. On 2.43 Lao, a non-superuser (`pruner_tester`) created such a dashboard,
-  and the script ran when `local_admin` opened 0.1.9.
+  and the script ran when the superuser opened 0.1.9.
 - **Fix**: done in 1.0.0. React renders the name as text, which was verified live on the same instance.
 
 #### H2. Deleted dashboards reappear after deleting

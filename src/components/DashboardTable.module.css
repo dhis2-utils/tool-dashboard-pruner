@@ -1,14 +1,22 @@
 .toolbar {
     display: flex;
     flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
     gap: var(--spacers-dp12);
     margin-block-end: var(--spacers-dp12);
 }
 
-.search {
-    min-inline-size: 280px;
+.counts {
+    color: var(--colors-grey800);
+    font-size: 14px;
+}
+
+.counts + .counts::before {
+    content: '· ';
+}
+
+.spacer {
+    flex: 1;
 }
 
 .actions {
@@ -25,7 +33,6 @@
     display: flex;
     align-items: center;
     gap: var(--spacers-dp8);
-    margin-inline-start: auto;
     color: var(--colors-grey700);
     font-size: 14px;
 }
